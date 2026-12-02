@@ -1,0 +1,65 @@
+# Codemagic builds the iPhone app in the cloud (on a Mac) and uploads it to App Store Connect / TestFlight.
+# Nothing here needs editing except BUNDLE_ID (must match the App ID you registered with Apple) and APP_VERSION.
+# "Fumble Run key" is the name you give the App Store Connect API key in Codemagic (Integrations).
+workflows:
+  ios-app-store:
+    name: Fumble Run for the App Store
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Fumble Run key
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.fumblerun.app
+      vars:
+        BUNDLE_ID: com.fumblerun.app
+        APP_VERSION: "1.0"
+      node: 20.18.0
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install Capacitor
+        script: npm install
+      - name: Create the iPhone project
+        script: |
+          rm -rf ios
+          npx cap add ios
+      - name: App icon and launch screen
+        script: npx @capacitor/assets generate --ios --iconBackgroundColor '#0d1310' --splashBackgroundColor '#0d1310' --splashBackgroundColorDark '#0d1310'
+      - name: iPhone settings (portrait, full screen, no status bar, iPhone only, version)
+        script: |
+          PL=ios/App/App/Info.plist
+          PB=/usr/libexec/PlistBuddy
+          setb() { $PB -c "Set :$1 $2" $PL 2>/dev/null || $PB -c "Add :$1 bool $2" $PL; }
+          setb ITSAppUsesNonExemptEncryption false
+          setb UIRequiresFullScreen true
+          setb UIStatusBarHidden true
+          setb UIViewControllerBasedStatusBarAppearance false
+          $PB -c "Delete :UISupportedInterfaceOrientations" $PL || true
+          $PB -c "Add :UISupportedInterfaceOrientations array" $PL
+          $PB -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" $PL
+          $PB -c "Delete :UISupportedInterfaceOrientations~ipad" $PL || true
+          $PB -c "Set :CFBundleDisplayName Fumble Run" $PL 2>/dev/null || $PB -c "Add :CFBundleDisplayName string Fumble Run" $PL
+          PX=ios/App/App.xcodeproj/project.pbxproj
+          sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/g' $PX
+          sed -i '' "s/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = $APP_VERSION;/g" $PX
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [^;]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" $PX
+          grep -E "TARGETED_DEVICE_FAMILY|MARKETING_VERSION|CURRENT_PROJECT_VERSION" $PX | sort -u
+      - name: Copy the game into the app
+        script: npx cap sync ios
+      - name: Signing
+        script: xcode-project use-profiles
+      - name: Build
+        script: |
+          if [ -d ios/App/App.xcworkspace ]; then
+            xcode-project build-ipa --workspace ios/App/App.xcworkspace --scheme App
+          else
+            xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+          fi
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

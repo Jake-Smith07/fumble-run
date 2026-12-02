@@ -1,0 +1,12 @@
+{
+  "appId": "com.fumblerun.app",
+  "appName": "Fumble Run",
+  "webDir": "www",
+  "backgroundColor": "#0d1310",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0d1310",
+    "allowsLinkPreview": false,
+    "preferredContentMode": "mobile"
+  }
+}
