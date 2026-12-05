@@ -48,7 +48,14 @@ workflows:
           sed -i '' 's/ENABLE_USER_SCRIPT_SANDBOXING = YES;/ENABLE_USER_SCRIPT_SANDBOXING = NO;/g' $PX
           grep -E "TARGETED_DEVICE_FAMILY|MARKETING_VERSION|CURRENT_PROJECT_VERSION" $PX | sort -u
       - name: Copy the game into the app
-        script: npx cap sync ios
+        script: |
+          # Apple's newest build tools need iOS 15 or later; Capacitor 7 still says 14.
+          sed -i '' "s/platform :ios, '1[0-4]\.[0-9]*'/platform :ios, '15.0'/" ios/App/Podfile
+          npx cap sync ios
+          for f in ios/App/App.xcodeproj/project.pbxproj ios/App/Pods/Pods.xcodeproj/project.pbxproj; do
+            if [ -f "$f" ]; then sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = 1[0-4](\.[0-9]+)?;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' "$f"; fi
+          done
+          grep -h "IPHONEOS_DEPLOYMENT_TARGET" ios/App/App.xcodeproj/project.pbxproj ios/App/Pods/Pods.xcodeproj/project.pbxproj 2>/dev/null | sort | uniq -c || true
       - name: Signing
         script: xcode-project use-profiles
       - name: Build
