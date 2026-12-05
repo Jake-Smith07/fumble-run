@@ -1,13 +1,13 @@
 # Codemagic builds the iPhone app in the cloud (on a Mac) and uploads it to App Store Connect / TestFlight.
 # Nothing here needs editing except BUNDLE_ID (must match the App ID you registered with Apple) and APP_VERSION.
-# "Fumble Run key" is the name you give the App Store Connect API key in Codemagic (Integrations).
+# "Fumble Run Key" is the name you give the App Store Connect API key in Codemagic (Integrations).
 workflows:
   ios-app-store:
     name: Fumble Run for the App Store
     max_build_duration: 60
     instance_type: mac_mini_m2
     integrations:
-      app_store_connect: Fumble Run key
+      app_store_connect: Fumble Run Key
     environment:
       ios_signing:
         distribution_type: app_store
