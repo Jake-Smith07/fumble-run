@@ -45,6 +45,7 @@ workflows:
           sed -i '' 's/TARGETED_DEVICE_FAMILY = "1,2";/TARGETED_DEVICE_FAMILY = 1;/g' $PX
           sed -i '' "s/MARKETING_VERSION = [^;]*;/MARKETING_VERSION = $APP_VERSION;/g" $PX
           sed -i '' "s/CURRENT_PROJECT_VERSION = [^;]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" $PX
+          sed -i '' 's/ENABLE_USER_SCRIPT_SANDBOXING = YES;/ENABLE_USER_SCRIPT_SANDBOXING = NO;/g' $PX
           grep -E "TARGETED_DEVICE_FAMILY|MARKETING_VERSION|CURRENT_PROJECT_VERSION" $PX | sort -u
       - name: Copy the game into the app
         script: npx cap sync ios
@@ -52,13 +53,15 @@ workflows:
         script: xcode-project use-profiles
       - name: Build
         script: |
-          if [ -d ios/App/App.xcworkspace ]; then
-            xcode-project build-ipa --workspace ios/App/App.xcworkspace --scheme App
-          else
-            xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+          if [ -d ios/App/App.xcworkspace ]; then W="--workspace ios/App/App.xcworkspace"; else W="--project ios/App/App.xcodeproj"; fi
+          if ! xcode-project build-ipa $W --scheme App; then
+            echo "===== Xcode errors ====="
+            grep -h -E "error:|Sandbox:|deny\(" -A3 /tmp/xcodebuild_logs/*.log | tail -80
+            exit 1
           fi
     artifacts:
       - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
