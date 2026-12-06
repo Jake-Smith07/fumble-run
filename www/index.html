@@ -220,6 +220,14 @@ img,canvas,svg{-webkit-touch-callout:none}
 .lb u{background:none}
 iframe.doc{display:block;width:100%;height:min(66vh,520px);border:0;border-radius:6px;background:#f6f7f3;margin:0 0 8px}
 img.shr{-webkit-touch-callout:default}
+/* Main menu: uses the whole screen (the in-game bars and move buttons are hidden), and the Play tab is compact enough to fit a phone without scrolling. */
+#w.mm{width:max(min(100vw,430px),min(100vw,calc((100dvh - 200px) * .643)))}.mis i u{float:right;text-decoration:none;color:#ffa94d}
+#w.mm #hud,#w.mm #um,#w.mm #hand,#w.mm #bt{display:none}
+#w.mm #st{flex:1;min-height:0;overflow:hidden}#w.mm #ov{background:#0b100d;padding:12px 14px}
+.sig.bar{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px}.sig.bar b{display:block;font-size:14px}.sig.bar small{font-size:12px}.sig.bar .buy{align-self:center;margin:0;padding:6px 12px;flex:none}
+.tgs{display:flex;gap:6px}.tgs button{flex:1;padding:8px 2px;border:1px solid rgba(255,255,255,.12);border-radius:4px;background:rgba(255,255,255,.04);color:#8d9a90;font:400 12px Oswald,'Arial Narrow',sans-serif;letter-spacing:.08em;text-transform:uppercase}.tgs b{font-weight:600;color:#e6eae3}
+.row.lbr{padding:8px 6px}
+@media (max-height:830px){#w.mm #ov{padding:8px 14px}.sig.bar{padding:4px 10px}.wk small{line-height:1.25}.tc{gap:5px;padding-top:6px}.wk{padding:5px 4px}.mis{gap:3px;padding:5px 8px}.mis>div{padding:3px 7px}.lg{padding:5px 8px}.lg canvas{width:46px}.tc>.go{padding:7px}.tgs button{padding:6px 2px}.row.lbr{padding:5px 6px}}
 </style>
 </head><body>
 <div id="w">
@@ -242,8 +250,9 @@ const VG=X.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.78);VG.addColorStop(0,'
 let s,last=0,keys={},lastH=null,lastHT=0,g=[],uni=0,hel=0,hs='';
 const V=(k,a)=>a[lv(k)],mx=k=>UP[k].length>2?3:1;
 const lv=k=>s.lv[k]||0;
+// Menus (.mn) use the whole screen: class mm on #w hides the in-game bars and move buttons.
 // Shows (or hides, with '') the overlay. A screen appearing from the field fades in; reward numbers count up.
-function ov(h){const o=$('ov'),was=o.style.display=='flex';o.innerHTML=h;o.style.display=h?'flex':'none';$('pz').style.visibility=h?'hidden':'visible';
+function ov(h){const o=$('ov'),was=o.style.display=='flex';o.innerHTML=h;o.style.display=h?'flex':'none';$('w').className=h.startsWith('<div class="mn')?'mm':'';$('pz').style.visibility=h?'hidden':'visible';
  if(h&&!was&&o.classList){o.classList.remove('tin');void o.offsetWidth;o.classList.add('tin')}if(h&&typeof countUps=='function')countUps()}
 const esc=v=>String(v).replace(/[<>"&]/g,'');
 function fx(x,y,t,c){s.fx.push({x,y,t,c,a:1})}
@@ -285,7 +294,7 @@ const UP={
  pull:['Pulling Guard','Every 10s, a guard sweeps across the field ahead of you','He sweeps every 7s','He sweeps every 4.5s with a much wider block'],
  te:['Tight End Shield','Blocks one full hit, then recharges in 14s','Recharges in 9s','Recharges in 5s and flattens the defender he blocks'],
  convoy:['Convoy Formation','Two slow linemen each chase down 1 defender; they return every 15 yds','The linemen run 60% faster','The linemen run fast and each flatten 2 defenders'],
- decoy:['Decoy Receiver','Every 10s, a receiver draws defenders within 3 yds for 2s','Every 8s, draws defenders within 4.4 yds for 3s','Every 6s, draws every defender on the field for 4s'],
+ decoy:['Decoy Receiver','Every 10s, a receiver draws defenders within 3 yds for 2s (not D-linemen or spies)','Every 8s, draws defenders within 4.4 yds for 3s (not D-linemen or spies)','Every 6s, draws everyone on the field except D-linemen and spies for 4s'],
  cut:['Cutback','After a juke win, your next truck within 3s gets +35%'],
  coach:['Ball Security Coach','Prevents one fumble per run, reviving you at 35 HP'],
  gloves:['Pine Tar Gloves','A fatal hit leaves you at 10 HP, once per drive'],
@@ -313,6 +322,8 @@ const DEF={
  B:{r:19,sp:60,dmg:34,t:-.15,j:-.15,c:'#3d2b56',l:'55'},
  SP:{r:13,sp:62,dmg:18,t:0,j:-.1,c:'#7a3fa0',l:'SPY'}
 };
+// Field pace (how fast you run upfield). NOLURE: defenders the Decoy Receiver upgrade can't fool (Play-Action still fools everyone).
+const PACE=1.104,NOLURE={DL:1,SP:1};
 const WU={DL:.55,CB:.35,LH:.45,LC:.45,B:.5,SP:.4};
 const TEAMS=[
  {n:'Riverside Rams',r:1,tw:'Balanced defense. A good place to learn the ropes.',mix:{DL:3,CB:2.5,LH:1.5,LC:3},S:.12,sY:20,sp:1,dm:1},
@@ -626,7 +637,7 @@ function wear(x,y,r){if(P.hg)return;const ph=Math.sin((s?s.t:0)*13+x*.05)*r*.22,
 // Menus and screens: main menu tabs, uniform editor, play-call cards, touchdown/fumble screens and the HUD.
 let tab='play';
 function menu(t){const tc=t&&t!=tab;if(tc)sgot=[];tab=t||tab;const l=plv(),a=60*(l-1)*(l-1),b=60*l*l;let c='';
- if(tab=='play'){const O=opp(wk),won=wk<P.wk;c=signupCard()+'<p>Level '+l+' \u00b7 '+P.xp+' / '+b+' XP</p><div class="xp"><i style="width:'+Math.round((P.xp-a)/(b-a)*100)+'%"></i></div><div class="wk"><button class="ar" onclick="wsel(-1)"'+(wk?'':' disabled')+' aria-label="Previous week">\u25c0</button><div><i>Season '+(P.season||1)+' \u00b7 Week '+(wk+1)+' of 8'+(won?' \u00b7 Won':'')+'</i><b>vs '+O.n+'</b><small>'+O.tw+(wk==7?' Title game: a star linebacker guards the goal line.':'')+'</small></div><button class="ar" onclick="wsel(1)"'+(wk<(P.wk|0)?'':' disabled')+' aria-label="Next week">\u25b6</button></div>'+schedHTML()+'<button class="go" onclick="kick()">Kick off</button>'+legendCard()+missionsCard()+lbRow()+'<div class="menu"><button class="row" onclick="tog(\'snd\')"><b>Sound</b><span>'+(P.snd?'On':'Off')+'</span></button><button class="row" onclick="togMus()"><b>Music</b><span>'+(P.mus===0?'Off':'On')+'</span></button>'+(CAN_VIB?'<button class="row" onclick="tog(\'vib\')"><b>Vibration</b><span>'+(P.vib?'On':'Off')+'</span></button>':'')+(P.sj?signupRow():'')+'</div>'}
+ if(tab=='play'){const O=opp(wk),won=wk<P.wk;c=signupBar()+'<div class="xp"><i style="width:'+Math.round((P.xp-a)/(b-a)*100)+'%"></i></div><div class="wk"><button class="ar" onclick="wsel(-1)"'+(wk?'':' disabled')+' aria-label="Previous week">\u25c0</button><div><i>Season '+(P.season||1)+' \u00b7 Week '+(wk+1)+' of 8'+(won?' \u00b7 Won':'')+'</i><b>vs '+O.n+'</b><small>'+O.tw+(wk==7?' Title game: a star linebacker guards the goal line.':'')+'</small></div><button class="ar" onclick="wsel(1)"'+(wk<(P.wk|0)?'':' disabled')+' aria-label="Next week">\u25b6</button></div>'+schedHTML()+'<button class="go" onclick="kick()">Kick off</button>'+legendCard()+missionsCard()+lbRow()+'<div class="tgs"><button onclick="tog(\'snd\')"><b>Sound</b> '+(P.snd?'On':'Off')+'</button><button onclick="togMus()"><b>Music</b> '+(P.mus===0?'Off':'On')+'</button>'+(CAN_VIB?'<button onclick="tog(\'vib\')"><b>Vibration</b> '+(P.vib?'On':'Off')+'</button>':'')+'</div>'}
  else if(tab=='uni')c='<div class="uni"><canvas id="pv" width="110" height="120"></canvas><div class="menu"><div class="row"><span>Jersey</span><div><button class="ar" onclick="cyc(0,-1)">\u25c0</button><b id="un" class="nm"></b><button class="ar" onclick="cyc(0,1)">\u25b6</button></div></div><div class="row"><span>Helmet</span><div><button class="ar" onclick="cyc(1,-1)">\u25c0</button><b id="hn" class="nm"></b><button class="ar" onclick="cyc(1,1)">\u25b6</button></div></div><div class="row"><span>Number</span><div><button class="ar" onclick="num(-1)">\u25c0</button><input id="nu" class="nm" type="number" min="0" max="99" inputmode="numeric" onchange="setn(this.value)"><button class="ar" onclick="num(1)">\u25b6</button></div></div><button class="row" onclick="tog(\'hg\')"><span>Show gear</span><span>'+(P.hg?'Off':'On')+'</span></button><div class="row"><span>Touchdown<br>celebration</span><div><button class="ar" onclick="celCyc(-1)">◀</button><b class="nm">'+CELS[celOk(P.cel|0)?P.cel|0:0][0]+'</b><button class="ar" onclick="celCyc(1)">▶</button></div></div><p class="celh">'+CELS.map(c=>c[0]+(plv()>=c[1]?' ✓':' · Lvl '+c[1])).join(' · ')+'</p></div></div>';
  else if(tab=='pro'){const t=P.st;c='<div class="prof"><div class="av big" style="'+avStyle()+'">'+avArt(P.pic|0)+'</div><div><input class="pn" maxlength="16" value="'+esc(P.name)+'" onchange="setname(this.value)" aria-label="Player name"><p>Level '+l+' \u00b7 '+P.xp+' / '+b+' XP</p><div class="xp"><i style="width:'+Math.round((P.xp-a)/(b-a)*100)+'%"></i></div></div></div><p class="avl">Profile picture</p><div class="avs">'+AV.map((a,i)=>'<button class="'+((P.pic|0)==i?'on':'')+'" style="'+(i?'':'background:'+UNI[uni][1]+';border-color:'+HEL[hel][1])+'" onclick="setpic('+i+')" title="'+a[0]+'" aria-label="'+a[0]+'">'+avArt(i)+'</button>').join('')+'</div><div class="stats">'+[['Runs',t.runs],['Touchdowns',t.td],['Best run',t.best+' yds'],['Total yards',t.yds],['Defenders beaten',t.beat],['Cap room earned','$'+P.earned+'M']].map(x=>'<div><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join('')+'</div>'+achWall()+'<div class="menu">'+lbToggle()+signupRow()+(NATIVE&&STORE_URL?'<a class="row" href="'+RATE_URL+'" target="_blank" rel="noopener" onclick="rated();return openExt(RATE_URL)"><b>Rate Fumble Run</b><span>'+(P.rt?'Thanks! \u2713':'Store page')+'</span></a>':'')+'<button class="row" onclick="docOv(\'support.html\')"><b>Help &amp; support</b><span>Contact</span></button><button class="row" onclick="docOv(PRIVACY_URL)"><b>Privacy policy</b><span>Open</span></button>'+lbDelRow()+'</div>'}
  else if(tab=='help')c='<div class="menu"><button class="row" onclick="startTut()"><b>Practice drill</b><span>Learn the moves</span></button></div>'+HELP;
@@ -674,6 +685,8 @@ const sigTitle=()=>APP?'Join the Fumble Run mailing list':'Get Fumble Run on you
 const sigBlurb=()=>APP?'News, updates and new features. A few emails a year, nothing else.':'Join the launch list: one email when the phone app is out. Nothing else.';
 function signupLink(t){return ONLINE?'<button class="buy" onclick="signupOv()">'+t+'</button>':'<a class="buy" href="'+SIGNUP_URL+'" target="_blank" rel="noopener" onclick="joined()">'+t+'</a>'}
 function signupCard(){return SIGNUP&&!P.sj?'<div class="sig"><b>'+sigTitle()+'</b><small>'+sigBlurb()+' Get <b>'+SIGNUP_REWARD+'</b> for signing up.</small>'+signupLink('Sign up')+'</div>':''}
+// One-line version for the Play tab, so the whole tab fits on a phone screen without scrolling.
+function signupBar(){return SIGNUP&&!P.sj?'<div class="sig bar"><span><b>'+(APP?'Join the mailing list':'Join the launch list')+'</b><small>+$10M cap room +100 '+COIN+'</small></span>'+signupLink('Sign up')+'</div>':''}
 function signupOv(){ov('<h1>Join the team</h1><div class="sig big"><span class="gb">'+GIFT+'</span><b>'+sigTitle()+'</b><small>'+sigBlurb()+'</small><p class="rw">Sign-up reward: <b>'+SIGNUP_REWARD+'</b></p>'
  +(ONLINE?'<input class="em" id="em" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" maxlength="120" aria-label="Email address" onkeydown="if(event.key==\'Enter\')sendEmail()"><button class="buy" id="emb" onclick="sendEmail()">Sign up and claim</button><small id="emm" class="emm">Only used for Fumble Run emails. <a href="'+PRIVACY_URL+'" onclick="docOv(PRIVACY_URL,signupOv);return false">Privacy policy</a></small>':signupLink('Sign up and claim'))
  +'</div><button class="row" onclick="menu()"><b>Not now</b></button>')}
@@ -793,7 +806,7 @@ function contact(d){
  if(s.hp<=0)die()}
 function step(dt){if(s.boss){bossStep(dt);return}if(s.tut&&tutStep(dt))return;if(s.fight){fightStep(dt);return}if(s.intro>0){s.intro-=dt;hud();return}
  s.cov=(typeof tp!='undefined'&&tp.size>=2)||keys.shift||keys.c?1:0;
- s.t+=dt;s.speed=(60+Math.min(40,s.yd*.5))/2*1.15*(s.team.mv||1)*(1+.08*lv('burst'))*(1+.15*lv('glass'));s.dist+=s.speed*dt;s.yd=Math.floor(s.dist/45);if(REF-(4500-s.dist)>=s.py){win();return}
+ s.t+=dt;s.speed=(60+Math.min(40,s.yd*.5))/2*PACE*(s.team.mv||1)*(1+.08*lv('burst'))*(1+.15*lv('glass'));s.dist+=s.speed*dt;s.yd=Math.floor(s.dist/45);if(REF-(4500-s.dist)>=s.py){win();return}
  s.mt=Math.max(0,s.mt-dt);if(!s.mt)s.mv=null;s.cd=Math.max(0,s.cd-dt);
  const mv=V('hands',[1,.95,.95,1])*(1+.25*lv('burst'))*(1+.35*lv('glass'))*M.steer*(s.team.st||1)*(s.team.mv||1);
  if(keys.arrowleft||keys.a)s.tx-=260*dt;if(keys.arrowright||keys.d)s.tx+=260*dt;
@@ -816,7 +829,7 @@ function step(dt){if(s.boss){bossStep(dt);return}if(s.tut&&tutStep(dt))return;if
  if(lv('bull')){s.bT-=dt;if(s.bT<=0){s.bT=V('bull',[0,10,7,5]);s.dash=V('bull',[0,.4,.5,.8]);fx(s.px,s.py-30,'BULLDOZER','#e8a0a0')}}
  if(lv('pull')){s.pT-=dt;if(s.pT<=0){s.pT=V('pull',[0,10,7,4.5])*(1-M.tcd);s.pg={x:-14,y:s.py-80}}}
  if(s.pg){s.pg.x+=340*(1+M.tms)*dt;if(s.pg.x>W+20)s.pg=null}
- if(lv('decoy')){s.dT-=dt;if(s.dT<=0){s.dT=V('decoy',[0,10,8,6])*(1-M.tcd);s.dec={x:Math.random()*W,y:s.py-90,t:V('decoy',[0,2,3,4]),r:V('decoy',[0,150,200,0]),all:lv('decoy')>2,dx:Math.random()<.5?-70:70}}}
+ if(lv('decoy')){s.dT-=dt;if(s.dT<=0){s.dT=V('decoy',[0,10,8,6])*(1-M.tcd);s.dec={x:Math.random()*W,y:s.py-90,t:V('decoy',[0,2,3,4]),r:V('decoy',[0,150,200,0]),wr:1,all:lv('decoy')>2,dx:Math.random()<.5?-70:70}}}
  if(s.dec){s.dec.t-=dt;s.dec.x+=s.dec.dx*dt;s.dec.y-=40*dt;if(s.dec.t<=0)s.dec=null}
  s.sp-=dt;if(s.sp<=0&&s.yd<96){s.sp=Math.max(.45,2.6-s.yd*.022)*(lv('over')?.8:1)/(s.team.sp*s.wr*s.sf)*(s.team.grp?s.team.grp*.8:1);for(let i=0;i<(s.team.grp||1);i++)spawn()}
  const bw=[14,14,18,26][lv('block')];
@@ -824,7 +837,7 @@ function step(dt){if(s.boss){bossStep(dt);return}if(s.tut&&tutStep(dt))return;if
   const D=DEF[d.k];
   if(d.k=='S'){if(d.tel>0){d.tel-=dt;if(d.tel>.35)d.x+=(s.px-d.x)*dt*4.5;d.y=30}else d.y+=430*dt}
   else if(d.stun>0){d.stun-=dt;d.y+=s.speed*dt*.5}
-  else{const Q=s.dec&&(s.dec.all||Math.hypot(d.x-s.dec.x,d.y-s.dec.y)<(s.dec.r||220)),v=D.sp*(1+.15*lv('trash'))*(s.slow>0?.6:1)*(d.k=='CB'?s.team.cb||1:1)*(s.team.mv||1);d.cw=Math.max(0,(d.cw||0)-dt);
+  else{const Q=s.dec&&!(s.dec.wr&&NOLURE[d.k])&&(s.dec.all||Math.hypot(d.x-s.dec.x,d.y-s.dec.y)<(s.dec.r||220)),v=D.sp*(1+.15*lv('trash'))*(s.slow>0?.6:1)*(d.k=='CB'?s.team.cb||1:1)*(s.team.mv||1);d.cw=Math.max(0,(d.cw||0)-dt);
    if(d.wu>0){d.wu-=dt;d.y+=s.speed*dt*.5;if(d.wu<=0){d.lg=.26;d.la=Math.atan2(s.py-d.y,s.px-d.x)}}
    else if(d.lg>0){d.lg-=dt;d.x+=Math.cos(d.la)*330*(s.team.mv||1)*dt;d.y+=Math.sin(d.la)*330*(s.team.mv||1)*dt;if(d.lg<=0)d.cw=.7}
    else{if(d.k=='SP'&&!Q){d.x+=Math.max(-SPY_LAT*dt,Math.min(SPY_LAT*dt,s.px-d.x));d.y+=Math.sign(s.py-d.y)*v*dt+s.speed*dt*.5}
@@ -958,7 +971,7 @@ function drawBoss(){const b=s.boss,r=b.T.r,y=b.y-b.off+(b.ph=='lunge'?16:0);
  X.font='600 15px '+FN;X.textAlign='center';X.lineWidth=3;X.strokeStyle='rgba(0,0,0,.7)';const t=b.L[0].toUpperCase()+' #'+b.L[1];X.strokeText(t,W/2,24);X.fillStyle='#f1eee4';X.fillText(t,W/2,24);
  X.font='600 22px '+FN;const p='PUSHED '+pushed().toFixed(1)+' YDS';X.strokeText(p,W/2,50);X.fillStyle='#ffd43b';X.fillText(p,W/2,50)}
 // Play tab card and its preview picture.
-function legendCard(){const L=legend(),D=dl();return '<div class="lg"><canvas id="lgc" width="84" height="96"></canvas><div><i>Daily Legend · new every midnight</i><b>'+L[0]+' #'+L[1]+'</b><small>'+BT[L[2]].n+' · '+(D.n?'Best today '+D.best+' yds':'Win Legend Coins: draft 5 upgrades, then shove him back')+'</small></div><button class="buy" onclick="startLegend()">'+(D.n?'Again':'Face him')+'</button></div>'}
+function legendCard(){const L=legend(),D=dl();return '<div class="lg"><canvas id="lgc" width="84" height="96"></canvas><div><i>Daily Legend</i><b>'+L[0]+' #'+L[1]+'</b><small>'+BT[L[2]].n+' · '+(D.n?'Best today '+D.best+' yds':'Win Legend Coins')+'</small></div><button class="buy" onclick="startLegend()">'+(D.n?'Again':'Face him')+'</button></div>'}
 function legendPv(){const c=$('lgc');if(!c||!c.getContext)return;const Q=c.getContext('2d'),m=X;X=Q;Q.fillStyle='#2b6139';Q.fillRect(0,0,84,96);legendMan(42,52,20,legend());X=m}
 // Practice drill: a guided first run that teaches every move and mechanic, one stage at a time.
 // No damage, no regular spawns, no play calls; each stage is retried until it's done, and moves get +30% while practising.
@@ -1183,9 +1196,9 @@ function misAdd(ev){const M2=missions();let out='',cap=0;
  if(!M2.all&&M2.m.every(m=>m.done)){M2.all=1;P.lc=(P.lc|0)+MIS_LC;FLY.lc+=MIS_LC;out+='<br><b class="msg">All 3 missions done · +'+MIS_LC+' '+COIN+'</b>'}
  return out}
 function missionsCard(){const M2=missions(),n=M2.m.filter(m=>m.done).length;
- return '<div class="mis"><i>Daily missions · '+n+'/3'+(M2.all?' · all done, new ones at midnight':' · +$'+MIS_CAP+'M each, +'+MIS_LC+' '+COIN+' for all 3')+'</i>'
+ return '<div class="mis"><i>Daily missions · '+n+'/3'+(M2.all?' · all done':' · $'+MIS_CAP+'M each · all 3 +'+MIS_LC+COIN)+(P.ls&&P.ls.n>1?'<u title="Login streak">🔥 '+P.ls.n+'</u>':'')+'</i>'
   +M2.m.map(m=>'<div class="'+(m.done?'dn':'')+'"><span>'+(m.done?'✓ ':'')+misTxt(m)+'</span><em>'+m.p+'/'+m.n+'</em><b style="width:'+Math.round(m.p/m.n*100)+'%"></b></div>').join('')
-  +(P.ls&&P.ls.n>1?'<small>🔥 '+P.ls.n+'-day login streak</small>':'')+'</div>'}
+  +'</div>'}
 
 // ---- Login streak ----
 // The first visit each local day pays the next reward in a 7-day cycle; missing a day starts again at day 1. P.ls={d,n}.
