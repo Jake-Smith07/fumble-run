@@ -16,7 +16,8 @@ workflows:
         BUNDLE_ID: com.fumblerun.app
         APP_VERSION: "1.0"
       node: 20.18.0
-      xcode: latest
+      # Keep on Xcode 26: apps built with Xcode 27 must use Apple's newer "scene" start-up or they won't launch, and Capacitor 7's template doesn't.
+      xcode: 26.6
       cocoapods: default
     scripts:
       - name: Install Capacitor
